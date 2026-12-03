@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AppForms Viva Notes — Rules, Commands &amp; Logic</title>
+<style>
+  :root{
+    --bg:#f4f6fa;
+    --card:#ffffff;
+    --ink:#18202e;
+    --muted:#59647a;
+    --line:#dfe4ee;
+    --code-bg:#eef2f9;
+    --accent:#33436b;
+    --chip:#e8edf7;
+    --green:#157a4b;
+    --red:#b3261e;
+    --shadow:0 1px 2px rgba(16,24,40,.06), 0 6px 18px rgba(16,24,40,.06);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#12151c;
+      --card:#1a1f2a;
+      --ink:#e8ecf4;
+      --muted:#a3aec3;
+      --line:#2a3140;
+      --code-bg:#11151d;
+      --accent:#9fb4dd;
+      --chip:#222a38;
+      --green:#5fd39a;
+      --red:#ff8a80;
+      --shadow:none;
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    line-height:1.55;
+    -webkit-text-size-adjust:100%;
+  }
+  .wrap{max-width:980px;margin:0 auto;padding:18px}
+
+  header.site{
+    position:sticky;
+    top:0;
+    z-index:20;
+    background:var(--bg);
+    background:color-mix(in srgb, var(--bg) 88%, transparent);
+    -webkit-backdrop-filter:blur(12px);
+    backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--line);
+  }
+  header.site .wrap{padding-top:14px;padding-bottom:12px}
+  h1{
+    margin:0 0 2px;
+    font-size:clamp(1.2rem, 3.6vw, 1.55rem);
+    letter-spacing:-.01em;
+  }
+  .sub{margin:0 0 12px;color:var(--muted);font-size:.92rem}
+  #search{
+    width:100%;
+    padding:12px 14px;
+    font-size:1rem;
+    color:var(--ink);
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:12px;
+    outline:none;
+    box-shadow:var(--shadow);
+  }
+  #search:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent)}
+  .hint{margin:8px 2px 0;color:var(--muted);font-size:.8rem}
+  nav.jump{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  nav.jump a{
+    text-decoration:none;
+    color:var(--ink);
+    background:var(--chip);
+    border:1px solid var(--line);
+    padding:6px 12px;
+    border-radius:999px;
+    font-size:.85rem;
+    font-weight:600;
+  }
+  nav.jump a:hover{border-color:var(--accent)}
+
+  main{padding-bottom:40px}
+  section{scroll-margin-top:180px}
+  section > h2{
+    margin:34px 0 14px;
+    font-size:1.05rem;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    color:var(--muted);
+    border-left:3px solid var(--accent);
+    padding-left:10px;
+  }
+  .grid{
+    display:grid;
+    gap:12px;
+    grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+  }
+  .item{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:14px 16px;
+    box-shadow:var(--shadow);
+  }
+  .item h3{
+    margin:0 0 8px;
+    font-size:1rem;
+    line-height:1.3;
+  }
+  .item h3 code{font-size:.95em}
+  .syntax{
+    margin:0 0 10px;
+    padding:8px 10px;
+    background:var(--code-bg);
+    border:1px solid var(--line);
+    border-radius:8px;
+    font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+    font-size:.84rem;
+    white-space:pre-wrap;
+    overflow-wrap:anywhere;
+  }
+  .item p{margin:0 0 8px}
+  .item p:last-child{margin-bottom:0}
+  .item ul{margin:6px 0 0;padding-left:20px}
+  .item li{margin:3px 0}
+  code{
+    background:var(--code-bg);
+    padding:1px 6px;
+    border-radius:6px;
+    font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+    font-size:.92em;
+  }
+  pre{
+    margin:10px 0;
+    padding:12px;
+    background:var(--code-bg);
+    border:1px solid var(--line);
+    border-radius:10px;
+    font-size:.84rem;
+    line-height:1.55;
+    white-space:pre-wrap;
+    overflow-wrap:anywhere;
+  }
+  pre code{background:none;padding:0;font-size:1em}
+  .tag{
+    display:inline-block;
+    margin:0 0 10px;
+    padding:3px 10px;
+    border-radius:999px;
+    background:var(--chip);
+    border:1px solid var(--line);
+    font-size:.76rem;
+    font-weight:600;
+    color:var(--muted);
+  }
+  .green{color:var(--green);font-weight:700}
+  .red{color:var(--red);font-weight:700}
+
+  .legend{display:flex;flex-direction:column;gap:10px}
+  .legend div{display:flex;align-items:center;gap:10px}
+  .sw{display:inline-block;flex:0 0 auto}
+  .sw.start{width:42px;height:18px;background:#1f2430;border-radius:999px}
+  .sw.trigger{width:46px;height:16px;background:#7d82aa;transform:skewX(-20deg)}
+  .sw.action{width:46px;height:16px;background:#cfe6f7;transform:skewX(-20deg)}
+  .sw.decision{width:15px;height:15px;background:#b9bede;transform:rotate(45deg);margin:0 14px}
+  .sw.end{width:15px;height:15px;background:#2f3550;transform:rotate(45deg);margin:0 14px}
+  .sw.fn{
+    width:24px;height:24px;
+    border:1.5px solid #666;
+    border-radius:50%;
+    text-align:center;
+    font-style:italic;
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:12px;
+    line-height:21px;
+    color:inherit;
+  }
+  details.item{cursor:default}
+  details.item summary{
+    cursor:pointer;
+    font-weight:650;
+    list-style:none;
+    display:flex;
+    justify-content:space-between;
+    gap:10px;
+    align-items:baseline;
+  }
+  details.item summary::-webkit-details-marker{display:none}
+  details.item summary::after{
+    content:"+";
+    color:var(--muted);
+    font-weight:400;
+    font-size:1.1rem;
+    line-height:1;
+  }
+  details.item[open] summary{margin-bottom:8px}
+  details.item[open] summary::after{content:"–"}
+  .qa p{margin:6px 0 0;color:var(--ink)}
+  .answer{color:var(--muted)}
+
+  #noResults{
+    margin:28px 0;
+    padding:16px;
+    text-align:center;
+    color:var(--muted);
+    border:1px dashed var(--line);
+    border-radius:12px;
+  }
+  footer{
+    border-top:1px solid var(--line);
+    padding:18px 0 30px;
+    color:var(--muted);
+    font-size:.82rem;
+  }
+  footer a{color:var(--accent)}
+  footer ul{margin:6px 0 0;padding-left:18px}
+  footer li{margin:3px 0}
+
+  @media (max-width:520px){
+    .wrap{padding:12px}
+    section > h2{margin-top:26px}
+    .item{padding:12px 13px}
+    pre,.syntax{font-size:.8rem}
+    nav.jump a{font-size:.8rem;padding:5px 10px}
+  }
+  @media print{
+    header.site{position:static;background:#fff}
+    #search,nav.jump,.hint,#noResults{display:none}
+    .item{box-shadow:none;break-inside:avoid}
+    body{background:#fff;color:#000}
+  }
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <h1>ClaySys AppForms — Viva Notes</h1>
+    <p class="sub">Rules, commands &amp; the logic behind each syntax</p>
+    <input id="search" type="search" placeholder="Search a command, rule or question…  (press /)" aria-label="Search notes">
+    <p class="hint">Tip: type <b>ExecuteCommand</b>, <b>duplicate</b>, <b>RowIndex</b>, <b>RuleExit</b>…</p>
+    <nav class="jump" aria-label="Sections">
+      <a href="#syntax">Syntax</a>
+      <a href="#commands">Commands</a>
+      <a href="#rules">Rules</a>
+      <a href="#qa">Q&amp;A</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ================= SYNTAX ================= -->
+  <section id="syntax">
+    <h2>1. Syntax rules (learn once)</h2>
+    <div class="grid">
+
+      <article class="item">
+        <h3>Everything is a function call</h3>
+        <p><code>FunctionName(arg1, arg2, …)</code></p>
+        <p>Arguments are comma-separated and <b>positional</b> — the order matters.</p>
+      </article>
+
+      <article class="item">
+        <h3>Dotted notation = “source.member”</h3>
+        <p><code>dsItemMaster.Select</code> → run the command <code>Select</code> defined on data source <code>dsItemMaster</code>.</p>
+        <p><code>tblItemMaster.RowIndex</code> → property <code>RowIndex</code> of grid <code>tblItemMaster</code>.</p>
+      </article>
+
+      <article class="item">
+        <h3><code>.Value</code> = read/write a control’s value</h3>
+        <p><code>lblRate.Value=""</code> → write an empty string.</p>
+        <p><code>hdnSelect.Value</code> → read the hidden field’s value.</p>
+      </article>
+
+      <article class="item">
+        <h3>Literals</h3>
+        <ul>
+          <li><code>"green"</code> → string</li>
+          <li><code>10000</code> → number</li>
+          <li><code>true</code> / <code>false</code> → boolean flag</li>
+        </ul>
+        <p>Assignment only happens through a property: <code>Control.Property = value</code>.</p>
+      </article>
+
+      <article class="item">
+        <h3>Naming conventions in this app</h3>
+        <ul>
+          <li><code>On_&lt;control&gt;</code> → event-triggered rule (<code>On_btnSave</code>)</li>
+          <li><code>hdn*</code> → hidden fields (store DB results / state)</li>
+          <li><code>lbl*</code> → labels, <code>cmb*</code> → combo boxes, <code>tbl*</code> → grids</li>
+        </ul>
+      </article>
+
+      <article class="item">
+        <h3>Shape legend</h3>
+        <div class="legend">
+          <div><span class="sw start"></span><span>START — rule entry point</span></div>
+          <div><span class="sw trigger"></span><span>Trigger / event (<code>On_…</code>)</span></div>
+          <div><span class="sw decision"></span><span>Decision = <b>IF</b></span></div>
+          <div><span class="sw action"></span><span>Action = function call</span></div>
+          <div><span class="sw end"></span><span>End of rule</span></div>
+          <div><span class="sw fn">fn</span><span>Function/expression step (open to edit arguments)</span></div>
+        </div>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- ================= COMMANDS ================= -->
+  <section id="commands">
+    <h2>2. Command dictionary</h2>
+    <div class="grid">
+
+      <article class="item">
+        <h3><code>ExecuteCommand</code></h3>
+        <p class="syntax">ExecuteCommand(DataSource.Command, showMessageBox, isSync[, errorVariable])</p>
+        <p>Runs a command configured on a <b>form data source</b>.</p>
+        <ul>
+          <li><code>dsItemMaster.Select</code> → command <code>Select</code> inside data source <code>dsItemMaster</code>.</li>
+          <li><code>false</code> (arg 2) → don’t show a message box / run silently.</li>
+          <li><code>true</code> (arg 3) → <b>synchronous</b>: wait for completion before the next step.</li>
+          <li>Optional 4th arg → variable that receives error details.</li>
+        </ul>
+        <p>So <code>false, true</code> = <b>silent + wait</b>.</p>
+      </article>
+
+      <article class="item">
+        <h3><code>FillDataSync</code></h3>
+        <p class="syntax">FillDataSync(ControlName)</p>
+        <p>Reloads a control (grid / combo / list) from <b>its own</b> data source, <b>synchronously</b>.</p>
+        <p>Used to refresh the UI after data changes — e.g. <code>FillDataSync(tblItemMaster)</code> shows a newly inserted row.</p>
+      </article>
+
+      <article class="item">
+        <h3><code>RunRule</code></h3>
+        <p class="syntax">RunRule(ruleName)</p>
+        <p>Calls another rule — like calling a function / subroutine. Used for reuse instead of copy-paste.</p>
+        <p>Example: <code>RunRule(validation)</code>, <code>RunRule(On_hdnDuplicate)</code>.</p>
+      </article>
+
+      <article class="item">
+        <h3><code>RuleExit</code></h3>
+        <p class="syntax">RuleExit()</p>
+        <p>Immediately stops the current rule (like <code>return</code> in code). Nothing below it runs.</p>
+        <p>Used after “Duplicate Found” so the duplicate cannot proceed.</p>
+      </article>
+
+      <article class="item">
+        <h3><code>MessageBox</code></h3>
+        <p class="syntax">MessageBox("text")</p>
+        <p>Shows a popup message to the user. Example: <code>MessageBox("Duplicate Found")</code>.</p>
+      </article>
+
+      <article class="item">
+        <h3><code>IsNull</code></h3>
+        <p class="syntax">IsNull(value) → true / false</p>
+        <p>Checks whether a value is null/empty.</p>
+        <ul>
+          <li><code>IsNull(x)=true</code> → “is empty”</li>
+          <li><code>IsNull(x)=false</code> → “has a value”</li>
+        </ul>
+      </article>
+
+      <article class="item">
+        <h3><code>Clear</code></h3>
+        <p class="syntax">Clear(control.Value)   |   Clear()</p>
+        <p><code>Clear(hdnDuplicate.Value)</code> clears one control.</p>
+        <p><code>Clear()</code> — no argument — resets the form’s fields (fresh-form state).</p>
+      </article>
+
+      <article class="item">
+        <h3><code>GridGetValue</code></h3>
+        <p class="syntax">GridGetValue(grid, rowIndex, colIndex)</p>
+        <p>Reads a cell value.</p>
+        <ul>
+          <li><code>RowIndex</code> → the row currently being processed.</li>
+          <li><code>6</code> → column index of the amount column (indexes are typically 0-based).</li>
+        </ul>
+      </article>
+
+      <article class="item">
+        <h3><code>GridSetRowStyle</code></h3>
+        <p class="syntax">GridSetRowStyle(grid, "BgColor", rowIndex, "green")</p>
+        <p>Sets a style property on an entire row — here the background colour.</p>
+      </article>
+
+      <article class="item">
+        <h3>Custom commands (e.g. <code>Duplicate</code>)</h3>
+        <p><code>dsItemMaster.Duplicate</code> is <b>not</b> a built-in verb. It is a command configured on the data source (typically a query like “does this item already exist?”).</p>
+        <p>Standard documented operations: Select, Insert, Update, Delete — plus whatever custom commands you add.</p>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- ================= RULES ================= -->
+  <section id="rules">
+    <h2>3. Rule walkthroughs</h2>
+    <div class="grid">
+
+      <article class="item">
+        <h3>Rule 1 — <code>On_hdnSelect</code></h3>
+        <p class="tag">Trigger: hidden field hdnSelect changes (stores selected item ID)</p>
+<pre><code>ExecuteCommand(dsItemMaster.Select, false, true)</code></pre>
+        <p><b>What happens:</b> the <code>Select</code> query of <code>dsItemMaster</code> runs <b>silently</b> and <b>synchronously</b>.</p>
+        <p><b>Why:</b> refresh item-master data for the selected item so later steps use current DB values (rate, stock…), not stale screen data.</p>
+      </article>
+
+      <article class="item">
+        <h3>Rule 2 — <code>On_hdnDuplicate</code></h3>
+        <p class="tag">Trigger: hdnDuplicate changes (after the duplicate check runs)</p>
+<pre><code>1) ExecuteCommand(dsItemMaster.Duplicate, false, true)
+
+2) DECISION:
+   IsNull(hdnDuplicate.Value)=false
+   AND hdnSelect.Value != hdnDuplicate.Value
+      ├─ TRUE  → MessageBox("Duplicate Found")
+      │          Clear(hdnDuplicate.Value)
+      │          RuleExit()
+      └─ FALSE → continue (nothing happens)</code></pre>
+        <p><b>Logic:</b></p>
+        <ul>
+          <li><code>Duplicate</code> finds an existing match and stores it in <code>hdnDuplicate</code>.</li>
+          <li><code>IsNull(...)=false</code> → a match exists.</li>
+          <li><code>hdnSelect.Value != hdnDuplicate.Value</code> → the match is <b>not the same record</b> being edited (prevents self-duplicate).</li>
+          <li>If both true → warn, clear the flag, and <code>RuleExit()</code> to stop processing.</li>
+          <li>If false → quietly continue so the caller can insert.</li>
+        </ul>
+      </article>
+
+      <article class="item">
+        <h3>Rule 3 — <code>Color</code></h3>
+        <p class="tag">Trigger: runs per grid row during rendering (RowIndex = current row)</p>
+<pre><code>DECISION 1:
+GridGetValue(tblItemMaster, tblItemMaster.RowIndex, 6) >= 10000
+   → GridSetRowStyle(tblItemMaster, "BgColor",
+                     tblItemMaster.RowIndex, "green")
+
+DECISION 2:
+GridGetValue(...) &lt; 10000
+AND GridGetValue(...) >= 5000
+   → GridSetRowStyle(tblItemMaster, "BgColor",
+                     tblItemMaster.RowIndex, "red")</code></pre>
+        <p><b>Logic:</b> read the amount cell of the current row.</p>
+        <ul>
+          <li>≥ 10000 → <span class="green">green row</span></li>
+          <li>5000–9999 → <span class="red">red row</span></li>
+          <li>below 5000 → default colour (no action)</li>
+        </ul>
+        <p>Conditions are deliberately <b>mutually exclusive</b>, because after a true branch execution continues to the next decision.</p>
+        <p>Note: index 6 is the 7th column if the grid is 0-based.</p>
+      </article>
+
+      <article class="item">
+        <h3>Rule 4 — <code>On_btnSave</code></h3>
+        <p class="tag">Trigger: Save button click</p>
+<pre><code>1) RunRule(validation)
+2) RunRule(On_hdnDuplicate)
+
+3) DECISION: IsNull(hdnSelect.Value)=true
+      // true = NEW record (no existing ID)
+      ├─ TRUE →
+      │    ExecuteCommand(dsItemMaster.Insert, false, true)
+      │    Clear()
+      │    lblRate.Value=""
+      │    lblTotal.Value=""
+      │    FillDataSync(tblItemMaster)
+      └─ FALSE → existing record: insert skipped
+                  (update path is below the screenshot)</code></pre>
+        <p><b>Order:</b> validate → check duplicate → insert if new → reset form → refresh grid.</p>
+        <ul>
+          <li><code>IsNull(hdnSelect.Value)=true</code> → “no selected ID” → insert a new record.</li>
+          <li>If an ID exists, inserting would create a second row, so it is skipped.</li>
+          <li><b>Synchronous</b> insert ensures the DB write finishes before <code>FillDataSync</code> re-reads the grid.</li>
+        </ul>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- ================= Q&A ================= -->
+  <section id="qa">
+    <h2>4. Likely viva questions</h2>
+    <div class="grid">
+
+      <details class="item qa">
+        <summary>What do <code>false, true</code> mean in <code>ExecuteCommand</code>?</summary>
+        <p class="answer"><code>showMessageBox=false</code> → run silently. <code>isSync=true</code> → wait until the command finishes before the next step.</p>
+      </details>
+
+      <details class="item qa">
+        <summary>Why <code>FillDataSync</code> instead of <code>FillData</code>?</summary>
+        <p class="answer">Synchronous execution guarantees the next steps see fresh data. The async variant would not guarantee ordering.</p>
+      </details>
+
+      <details class="item qa">
+        <summary><code>ExecuteCommand</code> vs <code>FillDataSync</code>?</summary>
+        <p class="answer"><code>ExecuteCommand</code> runs a <b>form data source</b> command (Select/Insert/Update/Delete/custom). <code>FillDataSync</code> reloads a <b>control’s</b> data source into the UI control.</p>
+      </details>
+
+      <details class="item qa">
+        <summary>Why <code>hdnSelect.Value != hdnDuplicate.Value</code>?</summary>
+        <p class="answer">So the record being edited is not flagged as a duplicate of itself.</p>
+      </details>
+
+      <details class="item qa">
+        <summary>Why <code>Clear(hdnDuplicate.Value)</code> before <code>RuleExit()</code>?</summary>
+        <p class="answer">Hidden fields keep values. Without clearing, a stale “duplicate” flag could affect the next save.</p>
+      </details>
+
+      <details class="item qa">
+        <summary>What is <code>RowIndex</code> doing in the Color rule?</summary>
+        <p class="answer">That rule runs per grid row; <code>RowIndex</code> tells it which row to read and style.</p>
+      </details>
+
+      <details class="item qa">
+        <summary><code>RunRule</code> vs a Decision?</summary>
+        <p class="answer"><code>RunRule</code> <b>calls</b> another rule (reuse). A Decision is an <b>if</b> inside the current rule.</p>
+      </details>
+
+      <details class="item qa">
+        <summary>Does <code>RuleExit()</code> inside On_hdnDuplicate stop the Save?</summary>
+        <p class="answer">It stops that rule. Whether it also aborts the calling rule depends on rule-execution chaining. The app is designed to block duplicate saves — verify in Form Preview that a duplicate truly never inserts.</p>
+      </details>
+
+      <details class="item qa">
+        <summary>What is the circled <b>fn</b> on each step?</summary>
+        <p class="answer">It marks the step as a function/expression call and is the handle for editing that step’s arguments in the function editor.</p>
+      </details>
+
+      <details class="item qa">
+        <summary>Why is <code>FillDataSync(tblItemMaster)</code> last in Save?</summary>
+        <p class="answer">After a successful insert and form reset, the grid is refreshed so the new row appears immediately.</p>
+      </details>
+
+    </div>
+  </section>
+
+  <p id="noResults" hidden>No matches. Try a shorter word.</p>
+
+</main>
+
+<footer class="wrap">
+  <p>Reference: ClaySys AppForms documentation</p>
+  <ul>
+    <li><a href="https://www.claysys.com/appforms/documentation/appforms-designer/functions/datasource-functions/executecommand/" target="_blank" rel="noopener">ExecuteCommand</a></li>
+    <li><a href="https://www.claysys.com/appforms/documentation/appforms-designer/functions/datasource-functions/filldatasync/" target="_blank" rel="noopener">FillDataSync</a></li>
+    <li><a href="https://www.claysys.com/appforms/documentation/appforms-designer/functions/datasource-functions/" target="_blank" rel="noopener">DataSource functions index</a></li>
+    <li><a href="https://www.claysys.com/appforms/documentation/getting-started/begin-with-appforms/add-rules-to-your-appform/" target="_blank" rel="noopener">Add Rules in AppForms</a></li>
+  </ul>
+</footer>
+
+<script>
+(function () {
+  var search = document.getElementById('search');
+  var items = Array.prototype.slice.call(document.querySelectorAll('.item'));
+  var sections = Array.prototype.slice.call(document.querySelectorAll('main > section'));
+  var noResults = document.getElementById('noResults');
+
+  function applyFilter() {
+    var term = search.value.trim().toLowerCase();
+    var visible = 0;
+
+    items.forEach(function (el) {
+      var match = !term || el.textContent.toLowerCase().indexOf(term) !== -1;
+      el.style.display = match ? '' : 'none';
+      if (match) {
+        visible++;
+        if (el.tagName === 'DETAILS' && term) el.open = true;
+      }
+    });
+
+    sections.forEach(function (sec) {
+      var any = Array.prototype.some.call(
+        sec.querySelectorAll('.item'),
+        function (el) { return el.style.display !== 'none'; }
+      );
+      sec.style.display = any ? '' : 'none';
+    });
+
+    noResults.hidden = visible !== 0;
+  }
+
+  search.addEventListener('input', applyFilter);
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === '/' && document.activeElement !== search) {
+      e.preventDefault();
+      search.focus();
+      search.select();
+    }
+    if (e.key === 'Escape' && document.activeElement === search) {
+      search.value = '';
+      applyFilter();
+      search.blur();
+    }
+  });
+})();
+</script>
+
+</body>
+</html>
